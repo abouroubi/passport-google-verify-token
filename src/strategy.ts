@@ -128,28 +128,25 @@ export class GoogleTokenStrategy extends Strategy {
   }
 
   public authenticate(req: TokenRequest): void {
-    void this.authenticateRequest(req);
+    const extracted = extractToken(req);
+    if (!extracted) {
+      this.fail({ message: 'no Google authentication token provided' }, 401);
+      return;
+    }
+    void this.authenticateToken(req, extracted);
   }
 
-  private async authenticateRequest(req: TokenRequest): Promise<void> {
+  private async authenticateToken(req: TokenRequest, { kind, token }: ExtractedToken): Promise<void> {
     // Passport ignores authenticate()'s return value, so a token check that rejects
     // must be reported through this.error().
     let check: TokenCheck;
     try {
-      check = await this.checkRequest(req);
+      check = kind === 'id' ? await this.checkIdToken(token) : await this.checkAccessToken(token);
     } catch (err) {
       this.error(toError(err));
       return;
     }
     this.verifyChecked(req, check);
-  }
-
-  private async checkRequest(req: TokenRequest): Promise<TokenCheck> {
-    const extracted = extractToken(req);
-    if (!extracted) {
-      return { valid: false, message: 'no Google authentication token provided' };
-    }
-    return extracted.kind === 'id' ? this.checkIdToken(extracted.token) : this.checkAccessToken(extracted.token);
   }
 
   private verifyChecked(req: TokenRequest, check: TokenCheck): void {
