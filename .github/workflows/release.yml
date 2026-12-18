@@ -57,7 +57,8 @@ jobs:
         with:
           node-version: 24.x
           registry-url: https://registry.npmjs.org/
-      - run: npm ci
+      # This job can publish to npm, so dependencies' install scripts must not run in it.
+      - run: npm ci --ignore-scripts
       # The npm trusted publisher for this workflow may only stage: a maintainer
       # approves each staged version with 2FA before it goes live.
       - run: npm stage publish --provenance --access public
