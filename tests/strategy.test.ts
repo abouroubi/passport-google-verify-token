@@ -703,7 +703,7 @@ describe('GoogleTokenStrategy', () => {
     });
 
     describe('when an exception escapes after an outcome', () => {
-      const idTokenRequest = () => ({ headers: {}, body: { id_token: signIdToken() } });
+      const idTokenRequest = (idToken = signIdToken()) => ({ headers: {}, body: { id_token: idToken } });
       const throwingOnFirst = (failure: Error) => {
         let thrown = false;
         return () => {
@@ -727,21 +727,26 @@ describe('GoogleTokenStrategy', () => {
         expect(processErrors).toEqual([]);
       });
 
-      it.each([
-        { token: 'is missing', req: () => ({ headers: {} }) },
-        { token: 'is rejected', req: () => ({ headers: {}, body: { id_token: signIdToken({}, { trusted: false }) } }) },
-      ])(
-        'leaves an exception thrown while failing a token that $token unhandled, without reporting an error',
-        async ({ req }) => {
-          const downstreamFailure = new Error('failure handler failed');
-          const { strategy } = createStrategy();
-          const { result, processErrors } = await captureProcessErrors(() =>
-            collectOutcomes(strategy, req(), { expected: 1, onOutcome: throwingOnFirst(downstreamFailure) }),
-          );
-          expect(result).toMatchObject([{ kind: 'fail', status: 401 }]);
-          expect(processErrors).toEqual([downstreamFailure]);
-        },
-      );
+      it('throws an exception raised while failing a missing token to the caller of authenticate(), as passport-local does', async () => {
+        const downstreamFailure = new Error('failure handler failed');
+        const { strategy } = createStrategy();
+        await expect(
+          collectOutcomes(strategy, { headers: {} }, { expected: 1, onOutcome: throwingOnFirst(downstreamFailure) }),
+        ).rejects.toBe(downstreamFailure);
+      });
+
+      it('leaves an exception thrown while failing a rejected token unhandled, without reporting an error', async () => {
+        const downstreamFailure = new Error('failure handler failed');
+        const { strategy } = createStrategy();
+        const { result, processErrors } = await captureProcessErrors(() =>
+          collectOutcomes(strategy, idTokenRequest(signIdToken({}, { trusted: false })), {
+            expected: 1,
+            onOutcome: throwingOnFirst(downstreamFailure),
+          }),
+        );
+        expect(result).toMatchObject([{ kind: 'fail', status: 401 }]);
+        expect(processErrors).toEqual([downstreamFailure]);
+      });
 
       it('leaves a rejection from an async verify callback unhandled, as other Passport strategies do', async () => {
         const lateFailure = new Error('bug after done');
