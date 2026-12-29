@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.2](https://github.com/abouroubi/passport-google-verify-token/compare/v4.0.1...v4.0.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **strategy:** fail a missing token synchronously like passport-local ([a6be77f](https://github.com/abouroubi/passport-google-verify-token/commit/a6be77fd17e9e003052c8b8d892cfe3b181aeb2c))
+* **strategy:** fail a missing token synchronously like passport-local ([f8273e2](https://github.com/abouroubi/passport-google-verify-token/commit/f8273e27cc256ae69bf00ac407b1399ce2426823))
+
 ## [4.0.1](https://github.com/abouroubi/passport-google-verify-token/compare/v4.0.0...v4.0.1) (2026-11-23)
 
 
